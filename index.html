@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>✦ 超餓蛇蛇 ✦</title>
+  <style>
+    :root {
+      --bg-page: #ffeef3;
+      --pink-light: #ffdce6;
+      --pink-main: #ff9ebb;
+      --pink-deep: #f06595;
+      --blue-light: #e3f2fd;
+      --blue-main: #7ec4ea;
+      --blue-deep: #4ea3d8;
+      --white: #ffffff;
+      --text-main: #4a5568;
+      --text-sub: #718096;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      min-height: 100dvh;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      padding: 38px 14px calc(40px + env(safe-area-inset-bottom));
+    }
+
+    .game-wrapper {
+      position: relative;
+      margin: auto 0;
+      background-color: var(--white);
+      border: 2.5px solid #ffc8d8;
+      border-radius: 26px;
+      padding: 18px 18px 20px;
+      box-shadow: 0 10px 0 #ffd6e2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      max-width: 460px;
+      width: 100%;
+    }
+
+    /* 卡片角落純色手繪小猩猩裝飾 */
+    .corner-deco {
+      position: absolute;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .deco-gorilla-top {
+      top: -34px;
+      right: 18px;
+      width: 66px;
+      height: 46px;
+    }
+    .deco-gorilla-bottom {
+      bottom: -14px;
+      left: 10px;
+      width: 60px;
+      height: 58px;
+    }
+
+    .header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .title-group h1 {
+      font-size: 1.32rem;
+      font-weight: 800;
+      color: var(--pink-deep);
+      letter-spacing: 0.5px;
+    }
+
+    .title-group p {
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      margin-top: 2px;
+    }
+
+    .sound-btn {
+      background-color: var(--pink-light);
+      border: none;
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      font-size: 1rem;
+      color: var(--pink-deep);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.12s ease;
+    }
+    .sound-btn:active { transform: scale(0.92); }
+
+    .scoreboard {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .stat-card {
+      background-color: #fff3f7;
+      border-radius: 14px;
+      padding: 7px 8px;
+      text-align: center;
+    }
+
+    .stat-card.blue-accent {
+      background-color: var(--blue-light);
+    }
+
+    .stat-label {
+      font-size: 0.7rem;
+      color: var(--text-sub);
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--pink-deep);
+    }
+
+    .stat-card.blue-accent .stat-value {
+      color: var(--blue-deep);
+    }
+
+    .status-bar {
+      min-height: 24px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      animation: pulse 1s infinite alternate;
+    }
+    .badge-combo { background-color: var(--pink-light); color: var(--pink-deep); }
+    .badge-shield { background-color: var(--blue-light); color: var(--blue-deep); }
+    .badge-double { background-color: #f3e8ff; color: #7e22ce; }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.05); }
+    }
+
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+      aspect-ratio: 1 / 1;
+      border-radius: 20px;
+      overflow: hidden;
+      background-color: var(--white);
+      border: 3px solid var(--pink-light);
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(255, 255, 255, 0.95);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      transition: opacity 0.2s ease;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hero-mascot {
+      width: 74px;
+      height: 74px;
+      margin-bottom: 4px;
+      animation: bobble 1.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes bobble {
+      from { transform: translateY(0px) rotate(-2.5deg); }
+      to { transform: translateY(-4px) rotate(2.5deg); }
+    }
+
+    .overlay h2 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+      color: var(--pink-deep);
+    }
+
+    .overlay p {
+      font-size: 0.82rem;
+      color: var(--text-sub);
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+      font-size: 0.8rem;
+      background-color: var(--bg-page);
+      padding: 6px 14px;
+      border-radius: 14px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .btn-primary {
+      background-color: var(--blue-main);
+      color: var(--white);
+      border: none;
+      padding: 10px 32px;
+      font-size: 0.96rem;
+      font-weight: 800;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--blue-deep);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .btn-primary:hover {
+      background-color: #6ebae3;
+    }
+
+    .btn-primary:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--blue-deep);
+    }
+
+    .mobile-controls {
+      display: none;
+      margin-top: 14px;
+      grid-template-columns: repeat(3, 52px);
+      grid-template-rows: repeat(2, 48px);
+      gap: 8px;
+      touch-action: manipulation;
+    }
+
+    @media (max-width: 768px), (pointer: coarse) {
+      .mobile-controls {
+        display: grid;
+      }
+    }
+
+    .d-btn {
+      background-color: var(--blue-light);
+      border: none;
+      border-radius: 14px;
+      font-size: 1.05rem;
+      color: var(--blue-deep);
+      font-weight: bold;
+      box-shadow: 0 3px 0 #bfe0f7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .d-btn:active {
+      background-color: var(--pink-light);
+      color: var(--pink-deep);
+      box-shadow: 0 1px 0 #f8c6d6;
+      transform: translateY(2px);
+    }
+    .d-up { grid-column: 2; grid-row: 1; }
+    .d-left { grid-column: 1; grid-row: 2; }
+    .d-down { grid-column: 2; grid-row: 2; }
+    .d-right { grid-column: 3; grid-row: 2; }
+
+    .footer-hint {
+      margin-top: 14px;
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-wrapper">
+    <!-- 右上角：探頭微笑的寶寶藍小猩猩 -->
+    <svg class="corner-deco deco-gorilla-top" viewBox="0 0 130 92" aria-hidden="true">
+      <!-- 左右圓耳朵 -->
+      <circle cx="24" cy="54" r="11" fill="#8ecae6" stroke="#4a5568" stroke-width="3.8"/>
+      <circle cx="24" cy="54" r="5.5" fill="#ffdce6"/>
+      <circle cx="106" cy="54" r="11" fill="#8ecae6" stroke="#4a5568" stroke-width="3.8"/>
+      <circle cx="106" cy="54" r="5.5" fill="#ffdce6"/>
+      <!-- 猩猩招牌圓拱頭頂 -->
+      <path d="M24 88 C22 52 36 38 45 35 C51 20 79 20 85 35 C94 38 108 52 106 88 Z" fill="#8ecae6" stroke="#4a5568" stroke-width="3.8" stroke-linejoin="round"/>
+      <!-- 頭頂呆毛 -->
+      <path d="M65 23 Q71 10 79 18" fill="none" stroke="#4a5568" stroke-width="3.5" stroke-linecap="round"/>
+      <!-- 純白心形臉譜 -->
+      <path d="M65 48 C56 38 39 42 39 55 C39 61 41 64 38 71 C38 80 49 86 65 86 C81 86 92 80 92 71 C89 64 91 61 91 55 C91 42 74 38 65 48 Z" fill="#ffffff"/>
+      <!-- 圓眼睛 -->
+      <circle cx="52" cy="56" r="4.5" fill="#4a5568"/>
+      <circle cx="78" cy="56" r="4.5" fill="#4a5568"/>
+      <circle cx="50.5" cy="54.5" r="1.6" fill="#ffffff"/>
+      <circle cx="76.5" cy="54.5" r="1.6" fill="#ffffff"/>
+      <!-- 猩猩小鼻孔 -->
+      <circle cx="60" cy="67" r="2.3" fill="#ff9ebb"/>
+      <circle cx="70" cy="67" r="2.3" fill="#ff9ebb"/>
+      <!-- 腮紅與微笑 -->
+      <ellipse cx="43" cy="66" rx="5.5" ry="3.2" fill="#ffb3c6"/>
+      <ellipse cx="87" cy="66" rx="5.5" ry="3.2" fill="#ffb3c6"/>
+      <path d="M56 74 Q65 80 74 74" fill="none" stroke="#4a5568" stroke-width="3" stroke-linecap="round"/>
+      <!-- 扶著卡片邊框的小手手 -->
+      <ellipse cx="40" cy="86" rx="9" ry="5.5" fill="#8ecae6" stroke="#4a5568" stroke-width="3.2"/>
+      <ellipse cx="90" cy="86" rx="9" ry="5.5" fill="#8ecae6" stroke="#4a5568" stroke-width="3.2"/>
+    </svg>
+
+    <!-- 左下角：抱著愛心的軟萌白粉小猩猩 -->
+    <svg class="corner-deco deco-gorilla-bottom" viewBox="0 0 120 116" aria-hidden="true">
+      <!-- 小耳朵 -->
+      <circle cx="22" cy="56" r="10" fill="#ffffff" stroke="#4a5568" stroke-width="3.8"/>
+      <circle cx="22" cy="56" r="5" fill="#ffdce6"/>
+      <circle cx="98" cy="56" r="10" fill="#ffffff" stroke="#4a5568" stroke-width="3.8"/>
+      <circle cx="98" cy="56" r="5" fill="#ffdce6"/>
+      <!-- 圓拱頭身主體 -->
+      <path d="M22 68 C20 42 35 30 43 27 C49 14 71 14 77 27 C85 30 100 42 98 68 C96 92 82 104 60 104 C38 104 24 92 22 68 Z" fill="#ffffff" stroke="#4a5568" stroke-width="3.8" stroke-linejoin="round"/>
+      <!-- 櫻花粉臉罩 -->
+      <path d="M60 44 C51 35 36 39 36 51 C36 56 37 59 35 65 C35 76 47 83 60 83 C73 83 85 76 85 65 C83 59 84 56 84 51 C84 39 69 35 60 44 Z" fill="#ffe8ef"/>
+      <!-- 眼睛 -->
+      <circle cx="48" cy="51" r="4.2" fill="#4a5568"/>
+      <circle cx="72" cy="51" r="4.2" fill="#4a5568"/>
+      <circle cx="46.8" cy="49.8" r="1.5" fill="#ffffff"/>
+      <circle cx="70.8" cy="49.8" r="1.5" fill="#ffffff"/>
+      <!-- 小鼻孔與嘴 -->
+      <circle cx="56" cy="61" r="2.2" fill="#f06595"/>
+      <circle cx="64" cy="61" r="2.2" fill="#f06595"/>
+      <path d="M52 68 Q60 73 68 68" fill="none" stroke="#4a5568" stroke-width="2.8" stroke-linecap="round"/>
+      <!-- 懷裡抱著的大愛心 -->
+      <path d="M46 86 C46 78 60 78 60 85 C60 78 74 78 74 86 C74 96 60 103 60 103 C60 103 46 96 46 86 Z" fill="#ff9ebb" stroke="#f06595" stroke-width="2.8"/>
+      <!-- 抱愛心的小手臂 -->
+      <ellipse cx="42" cy="89" rx="8" ry="6" fill="#ffffff" stroke="#4a5568" stroke-width="3.2"/>
+      <ellipse cx="78" cy="89" rx="8" ry="6" fill="#ffffff" stroke="#4a5568" stroke-width="3.2"/>
+    </svg>
+
+    <div class="header">
+      <div class="title-group">
+        <h1>✦ 超餓蛇蛇 ✦</h1>
+        <p>收集 🐱 累積連擊，遇見 🐵 與 🦍 觸發加倍與護盾</p>
+      </div>
+      <button class="sound-btn" id="soundToggle" title="開關音效">♪</button>
+    </div>
+
+    <div class="scoreboard">
+      <div class="stat-card">
+        <div class="stat-label">目前分數</div>
+        <div class="stat-value" id="scoreEl">0</div>
+      </div>
+      <div class="stat-card blue-accent">
+        <div class="stat-label">最高紀錄</div>
+        <div class="stat-value" id="highScoreEl">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">蹦蹦連擊 Combo</div>
+        <div class="stat-value" id="comboEl">x1</div>
+      </div>
+    </div>
+
+    <div class="status-bar" id="statusBar">
+      <span style="color: var(--text-sub); font-weight: 500;">準備好開始了嗎？</span>
+    </div>
+
+    <div class="canvas-container" id="canvasBox">
+      <canvas id="gameCanvas" width="420" height="420"></canvas>
+
+      <!-- 開始與結束畫面覆蓋層 -->
+      <div class="overlay" id="overlay">
+        <!-- 主畫面中央：戴皇冠比耶的Q版小猩猩 -->
+        <svg id="mascotStart" class="hero-mascot" viewBox="0 0 130 130" aria-hidden="true">
+          <!-- 頭頂寶寶藍小皇冠 -->
+          <path d="M51 22 L54 11 L65 18 L76 11 L79 22 Z" fill="#7ec4ea" stroke="#4a5568" stroke-width="3" stroke-linejoin="round"/>
+          <!-- 左右圓耳朵 -->
+          <circle cx="24" cy="64" r="12" fill="#8ecae6" stroke="#4a5568" stroke-width="3.8"/>
+          <circle cx="24" cy="64" r="6" fill="#ffdce6"/>
+          <circle cx="106" cy="64" r="12" fill="#8ecae6" stroke="#4a5568" stroke-width="3.8"/>
+          <circle cx="106" cy="64" r="6" fill="#ffdce6"/>
+          <!-- 開心舉起的小手臂 -->
+          <path d="M26 84 Q10 70 18 58 Q26 54 32 72" fill="#8ecae6" stroke="#4a5568" stroke-width="3.8" stroke-linecap="round"/>
+          <path d="M104 84 Q120 70 112 58 Q104 54 98 72" fill="#8ecae6" stroke="#4a5568" stroke-width="3.8" stroke-linecap="round"/>
+          <!-- Q版猩猩圓拱頭身 -->
+          <path d="M25 74 C23 44 38 30 47 27 C52 17 78 17 83 27 C92 30 107 44 105 74 C103 102 88 114 65 114 C42 114 27 102 25 74 Z" fill="#8ecae6" stroke="#4a5568" stroke-width="3.8" stroke-linejoin="round"/>
+          <!-- 純白心形臉譜 -->
+          <path d="M65 50 C55 39 37 44 37 58 C37 64 39 68 36 75 C36 89 49 97 65 97 C81 97 94 89 94 75 C91 68 93 64 93 58 C93 44 75 39 65 50 Z" fill="#ffffff"/>
+          <!-- 眉毛 -->
+          <path d="M44 48 Q50 44 56 48" fill="none" stroke="#4a5568" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M74 48 Q80 44 86 48" fill="none" stroke="#4a5568" stroke-width="2.8" stroke-linecap="round"/>
+          <!-- 水汪汪大眼 -->
+          <circle cx="50" cy="59" r="5.2" fill="#4a5568"/>
+          <circle cx="80" cy="59" r="5.2" fill="#4a5568"/>
+          <circle cx="48.5" cy="57.2" r="1.9" fill="#ffffff"/>
+          <circle cx="78.5" cy="57.2" r="1.9" fill="#ffffff"/>
+          <!-- 粉紅腮紅 -->
+          <ellipse cx="40" cy="70" rx="6.5" ry="3.8" fill="#ffb3c6"/>
+          <ellipse cx="90" cy="70" rx="6.5" ry="3.8" fill="#ffb3c6"/>
+          <!-- 猩猩招牌小鼻孔 -->
+          <circle cx="60" cy="71" r="2.5" fill="#ff9ebb"/>
+          <circle cx="70" cy="71" r="2.5" fill="#ff9ebb"/>
+          <!-- 開心張嘴笑 -->
+          <path d="M55 79 Q65 90 75 79 Z" fill="#ff9ebb" stroke="#4a5568" stroke-width="2.8" stroke-linejoin="round"/>
+          <!-- 小腳丫 -->
+          <ellipse cx="48" cy="113" rx="10" ry="6" fill="#ffffff" stroke="#4a5568" stroke-width="3.2"/>
+          <ellipse cx="82" cy="113" rx="10" ry="6" fill="#ffffff" stroke="#4a5568" stroke-width="3.2"/>
+        </svg>
+
+        <!-- 結束畫面：暈頭轉向委屈小猩猩 -->
+        <svg id="mascotOver" class="hero-mascot" style="display: none;" viewBox="0 0 130 130" aria-hidden="true">
+          <!-- 頭頂汗滴與星星 -->
+          <text x="65" y="18" font-size="15" text-anchor="middle" fill="#ff9ebb">✦ ✧ ✦</text>
+          <path d="M104 34 Q109 42 104 46 Q99 42 104 34 Z" fill="#7ec4ea"/>
+          <!-- 左右圓耳朵 -->
+          <circle cx="24" cy="64" r="12" fill="#8ecae6" stroke="#4a5568" stroke-width="3.8"/>
+          <circle cx="106" cy="64" r="12" fill="#8ecae6" stroke="#4a5568" stroke-width="3.8"/>
+          <!-- Q版猩猩圓拱頭身 -->
+          <path d="M25 74 C23 44 38 30 47 27 C52 17 78 17 83 27 C92 30 107 44 105 74 C103 102 88 114 65 114 C42 114 27 102 25 74 Z" fill="#8ecae6" stroke="#4a5568" stroke-width="3.8" stroke-linejoin="round"/>
+          <!-- 純白心形臉譜 -->
+          <path d="M65 50 C55 39 37 44 37 58 C37 64 39 68 36 75 C36 89 49 97 65 97 C81 97 94 89 94 75 C91 68 93 64 93 58 C93 44 75 39 65 50 Z" fill="#ffffff"/>
+          <!-- ＞ ＜ 委屈眼睛 -->
+          <path d="M43 54 L53 59 L43 64" fill="none" stroke="#4a5568" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M87 54 L77 59 L87 64" fill="none" stroke="#4a5568" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- 粉紅腮紅 -->
+          <ellipse cx="40" cy="70" rx="6.5" ry="3.8" fill="#ffb3c6"/>
+          <ellipse cx="90" cy="70" rx="6.5" ry="3.8" fill="#ffb3c6"/>
+          <!-- 猩猩小鼻孔 -->
+          <circle cx="60" cy="71" r="2.5" fill="#ff9ebb"/>
+          <circle cx="70" cy="71" r="2.5" fill="#ff9ebb"/>
+          <!-- 波浪委屈嘴 -->
+          <path d="M54 82 Q59.5 78 65 82 Q70.5 86 76 82" fill="none" stroke="#4a5568" stroke-width="3" stroke-linecap="round"/>
+          <!-- 抱頭小手手 -->
+          <ellipse cx="38" cy="84" rx="9" ry="7" fill="#ffffff" stroke="#4a5568" stroke-width="3.2"/>
+          <ellipse cx="92" cy="84" rx="9" ry="7" fill="#ffffff" stroke="#4a5568" stroke-width="3.2"/>
+        </svg>
+
+        <h2 id="overlayTitle">超餓蛇蛇</h2>
+        <p id="overlayDesc">使用 <b>方向鍵 / WASD</b> 或 <b>(手機)滑動棋盤</b> 控制方向<br>連續收集 🐱 可觸發 Combo 加成！</p>
+        <div class="legend">
+          <div class="legend-item">
+            <span style="font-size: 1.15rem;">🐱</span>
+            <span>+10分</span>
+          </div>
+          <div class="legend-item">
+            <span style="font-size: 1.15rem;">🐵</span>
+            <span>雙倍</span>
+          </div>
+          <div class="legend-item">
+            <span style="font-size: 1.15rem;">🦍</span>
+            <span>護盾</span>
+          </div>
+        </div>
+        <button class="btn-primary" id="startBtn">開始遊戲</button>
+      </div>
+    </div>
+
+    <!-- 手機觸控按鈕 -->
+    <div class="mobile-controls">
+      <button class="d-btn d-up" data-dir="UP">▲</button>
+      <button class="d-btn d-left" data-dir="LEFT">◀</button>
+      <button class="d-btn d-down" data-dir="DOWN">▼</button>
+      <button class="d-btn d-right" data-dir="RIGHT">▶</button>
+    </div>
+
+    <div class="footer-hint">空白鍵可快速暫停 / 重新開始</div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const scoreEl = document.getElementById("scoreEl");
+    const highScoreEl = document.getElementById("highScoreEl");
+    const comboEl = document.getElementById("comboEl");
+    const statusBar = document.getElementById("statusBar");
+    const overlay = document.getElementById("overlay");
+    const overlayTitle = document.getElementById("overlayTitle");
+    const overlayDesc = document.getElementById("overlayDesc");
+    const startBtn = document.getElementById("startBtn");
+    const soundToggle = document.getElementById("soundToggle");
+    const mascotStart = document.getElementById("mascotStart");
+    const mascotOver = document.getElementById("mascotOver");
+
+    const GRID_SIZE = 19;
+    const TILE = canvas.width / GRID_SIZE;
+
+    let snake = [];
+    let dir = { x: 1, y: 0 };
+    let nextDir = { x: 1, y: 0 };
+    let food = null;
+    let specialItem = null;
+    let particles = [];
+
+    let score = 0;
+    let highScore = Number(localStorage.getItem("pastel_zoo_snake_high")) || 0;
+    let combo = 1;
+    let lastEatTime = 0;
+
+    let shieldTimer = 0;
+    let doubleTimer = 0;
+
+    let isRunning = false;
+    let isPaused = false;
+    let moveInterval = 138;
+    let lastMoveTime = 0;
+    let shakeTime = 0;
+    let soundEnabled = true;
+
+    highScoreEl.textContent = highScore;
+
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playTone(freq, type = "sine", duration = 0.12, vol = 0.12) {
+      if (!soundEnabled) return;
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function playEatSound(comboCount) {
+      const baseFreq = 523.25 + Math.min(comboCount * 45, 400);
+      playTone(baseFreq, "sine", 0.14, 0.14);
+      setTimeout(() => playTone(baseFreq * 1.25, "triangle", 0.12, 0.1), 50);
+    }
+
+    function playPowerupSound() {
+      playTone(587.33, "sine", 0.12, 0.15);
+      setTimeout(() => playTone(783.99, "sine", 0.12, 0.15), 70);
+      setTimeout(() => playTone(1046.5, "sine", 0.2, 0.15), 140);
+    }
+
+    function playGameOverSound() {
+      playTone(330, "sawtooth", 0.18, 0.1);
+      setTimeout(() => playTone(261.63, "sawtooth", 0.28, 0.1), 140);
+    }
+
+    soundToggle.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      soundToggle.style.opacity = soundEnabled ? "1" : "0.45";
+    });
+
+    function initGame() {
+      const mid = Math.floor(GRID_SIZE / 2);
+      snake = [
+        { x: mid, y: mid },
+        { x: mid - 1, y: mid },
+        { x: mid - 2, y: mid }
+      ];
+      dir = { x: 1, y: 0 };
+      nextDir = { x: 1, y: 0 };
+      score = 0;
+      combo = 1;
+      moveInterval = 138;
+      shieldTimer = 0;
+      doubleTimer = 0;
+      particles = [];
+      specialItem = null;
+      spawnFood();
+      updateUI();
+      isRunning = true;
+      isPaused = false;
+      overlay.classList.add("hidden");
+      lastMoveTime = performance.now();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function getRandomEmptyCell() {
+      let cell;
+      while (true) {
+        cell = {
+          x: Math.floor(Math.random() * GRID_SIZE),
+          y: Math.floor(Math.random() * GRID_SIZE)
+        };
+        const onSnake = snake.some(s => s.x === cell.x && s.y === cell.y);
+        const onFood = food && food.x === cell.x && food.y === cell.y;
+        const onSpecial = specialItem && specialItem.x === cell.x && specialItem.y === cell.y;
+        if (!onSnake && !onFood && !onSpecial) return cell;
+      }
+    }
+
+    function spawnFood() {
+      food = getRandomEmptyCell();
+    }
+
+    function maybeSpawnSpecial() {
+      if (specialItem || Math.random() > 0.38) return;
+      const pos = getRandomEmptyCell();
+      specialItem = {
+        ...pos,
+        type: Math.random() > 0.5 ? "monkey" : "gorilla",
+        expiresAt: performance.now() + 9000
+      };
+    }
+
+    function spawnParticles(gridX, gridY, color) {
+      const cx = (gridX + 0.5) * TILE;
+      const cy = (gridY + 0.5) * TILE;
+      for (let i = 0; i < 14; i++) {
+        const angle = (Math.PI * 2 * i) / 14 + Math.random() * 0.4;
+        const speed = 1.2 + Math.random() * 2.5;
+        particles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          radius: 3 + Math.random() * 2.5,
+          color
+        });
+      }
+    }
+
+    function updateUI() {
+      scoreEl.textContent = score;
+      comboEl.textContent = `x${combo}`;
+      if (score > highScore) {
+        highScore = score;
+        highScoreEl.textContent = highScore;
+        localStorage.setItem("pastel_zoo_snake_high", highScore);
+      }
+
+      let badges = [];
+      if (combo > 1) {
+        badges.push(`<span class="badge badge-combo">連擊 x${combo} 加成中</span>`);
+      }
+      if (doubleTimer > 0) {
+        badges.push(`<span class="badge badge-double">🐵 雙倍分數 ${Math.ceil(doubleTimer / 1000)}s</span>`);
+      }
+      if (shieldTimer > 0) {
+        badges.push(`<span class="badge badge-shield">🦍 穿牆護盾 ${Math.ceil(shieldTimer / 1000)}s</span>`);
+      }
+
+      statusBar.innerHTML = badges.length
+        ? badges.join("")
+        : `<span style="color: var(--text-sub); font-weight: 500;">收集 🐱 維持連擊吧！</span>`;
+    }
+
+    function stepSnake(now) {
+      dir = nextDir;
+      let head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+      if (shieldTimer > 0) {
+        head.x = (head.x + GRID_SIZE) % GRID_SIZE;
+        head.y = (head.y + GRID_SIZE) % GRID_SIZE;
+      } else {
+        if (head.x < 0 || head.x >= GRID_SIZE || head.y < 0 || head.y >= GRID_SIZE) {
+          return triggerGameOver();
+        }
+      }
+
+      if (shieldTimer <= 0 && snake.some(seg => seg.x === head.x && seg.y === head.y)) {
+        return triggerGameOver();
+      }
+
+      snake.unshift(head);
+
+      if (head.x === food.x && head.y === food.y) {
+        if (now - lastEatTime < 3800) {
+          combo = Math.min(combo + 1, 8);
+        } else {
+          combo = 1;
+        }
+        lastEatTime = now;
+
+        const multiplier = doubleTimer > 0 ? 2 : 1;
+        score += 10 * combo * multiplier;
+
+        spawnParticles(food.x, food.y, "#ff9ebb");
+        playEatSound(combo);
+        shakeTime = 100;
+
+        moveInterval = Math.max(82, 138 - Math.floor(score / 80) * 4);
+
+        spawnFood();
+        maybeSpawnSpecial();
+      } else {
+        snake.pop();
+      }
+
+      if (specialItem && head.x === specialItem.x && head.y === specialItem.y) {
+        if (specialItem.type === "monkey") {
+          doubleTimer = 9000;
+          spawnParticles(specialItem.x, specialItem.y, "#7ec4ea");
+        } else {
+          shieldTimer = 9000;
+          spawnParticles(specialItem.x, specialItem.y, "#ff9ebb");
+        }
+        score += 20;
+        playPowerupSound();
+        specialItem = null;
+      }
+
+      updateUI();
+    }
+
+    function triggerGameOver() {
+      isRunning = false;
+      shakeTime = 260;
+      playGameOverSound();
+      mascotStart.style.display = "none";
+      mascotOver.style.display = "block";
+      overlayTitle.textContent = "遊戲結束 ✦";
+      overlayDesc.innerHTML = `本次得分：<b>${score}</b> 分（最高紀錄：<b>${highScore}</b> 分）<br>再挑戰一次突破紀錄吧！`;
+      startBtn.textContent = "再玩一局";
+      overlay.classList.remove("hidden");
+    }
+
+    function drawRoundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function render(now) {
+      ctx.save();
+
+      if (shakeTime > 0) {
+        const mag = 3;
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      for (let r = 0; r < GRID_SIZE; r++) {
+        for (let c = 0; c < GRID_SIZE; c++) {
+          ctx.fillStyle = (r + c) % 2 === 0 ? "#f7fbff" : "#fff9fb";
+          ctx.fillRect(c * TILE, r * TILE, TILE, TILE);
+        }
+      }
+
+      if (food) {
+        const cx = (food.x + 0.5) * TILE;
+        const cy = (food.y + 0.5) * TILE;
+        const scale = 1 + Math.sin(now / 180) * 0.08;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        ctx.font = `${Math.floor(TILE * 0.85)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("🐱", 0, 1);
+        ctx.restore();
+      }
+
+      if (specialItem) {
+        const cx = (specialItem.x + 0.5) * TILE;
+        const cy = (specialItem.y + 0.5) * TILE;
+        const scale = 1 + Math.sin(now / 150) * 0.1;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        ctx.font = `${Math.floor(TILE * 0.88)}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(specialItem.type === "monkey" ? "🐵" : "🦍", 0, 1);
+        ctx.restore();
+      }
+
+      const bodyPalette = [
+        { fill: "#ff9ebb", stroke: null },
+        { fill: "#8ecae6", stroke: null },
+        { fill: "#ffffff", stroke: "#8ecae6" }
+      ];
+
+      snake.forEach((seg, index) => {
+        const pad = index === 0 ? 1.2 : 2.2;
+        const size = TILE - pad * 2;
+        const x = seg.x * TILE + pad;
+        const y = seg.y * TILE + pad;
+
+        ctx.save();
+        const style = index === 0
+          ? { fill: "#ff8fab", stroke: null }
+          : bodyPalette[(index - 1) % bodyPalette.length];
+
+        ctx.fillStyle = style.fill;
+        drawRoundRect(x, y, size, size, index === 0 ? 8 : 6);
+        ctx.fill();
+
+        if (style.stroke) {
+          ctx.strokeStyle = style.stroke;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+
+        if (shieldTimer > 0 && index === 0) {
+          ctx.strokeStyle = "#4ea3d8";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        if (index === 0) {
+          ctx.fillStyle = "#ffffff";
+          const eyeOffsetX = dir.x !== 0 ? dir.x * 3 : 0;
+          const eyeOffsetY = dir.y !== 0 ? dir.y * 3 : 0;
+          const perpX = dir.y !== 0 ? 4.2 : 0;
+          const perpY = dir.x !== 0 ? 4.2 : 0;
+
+          const centerX = seg.x * TILE + TILE / 2 + eyeOffsetX;
+          const centerY = seg.y * TILE + TILE / 2 + eyeOffsetY;
+
+          ctx.beginPath();
+          ctx.arc(centerX - perpX, centerY - perpY, 2.7, 0, Math.PI * 2);
+          ctx.arc(centerX + perpX, centerY + perpY, 2.7, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = "#4a5568";
+          ctx.beginPath();
+          ctx.arc(centerX - perpX + dir.x * 0.8, centerY - perpY + dir.y * 0.8, 1.4, 0, Math.PI * 2);
+          ctx.arc(centerX + perpX + dir.x * 0.8, centerY + perpY + dir.y * 0.8, 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= 0.035;
+        if (p.alpha <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    let prevFrameTime = performance.now();
+    function gameLoop(now) {
+      const dt = now - prevFrameTime;
+      prevFrameTime = now;
+
+      if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+
+      if (isRunning && !isPaused) {
+        if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - dt);
+        if (doubleTimer > 0) doubleTimer = Math.max(0, doubleTimer - dt);
+        if (specialItem && now > specialItem.expiresAt) specialItem = null;
+
+        if (combo > 1 && now - lastEatTime > 3800) {
+          combo = 1;
+          updateUI();
+        } else if (shieldTimer > 0 || doubleTimer > 0) {
+          updateUI();
+        }
+
+        if (now - lastMoveTime >= moveInterval) {
+          stepSnake(now);
+          lastMoveTime = now;
+        }
+      }
+
+      render(now);
+      if (isRunning || particles.length > 0 || shakeTime > 0) {
+        requestAnimationFrame(gameLoop);
+      }
+    }
+
+    function setDirection(newDir) {
+      if (!isRunning || isPaused) return;
+      if (newDir === "UP" && dir.y === 0) nextDir = { x: 0, y: -1 };
+      if (newDir === "DOWN" && dir.y === 0) nextDir = { x: 0, y: 1 };
+      if (newDir === "LEFT" && dir.x === 0) nextDir = { x: -1, y: 0 };
+      if (newDir === "RIGHT" && dir.x === 0) nextDir = { x: 1, y: 0 };
+    }
+
+    window.addEventListener("keydown", e => {
+      const key = e.key.toLowerCase();
+      if (["arrowup", "arrowdown", "arrowleft", "arrowright", " "].includes(key)) {
+        e.preventDefault();
+      }
+      if (key === "arrowup" || key === "w") setDirection("UP");
+      if (key === "arrowdown" || key === "s") setDirection("DOWN");
+      if (key === "arrowleft" || key === "a") setDirection("LEFT");
+      if (key === "arrowright" || key === "d") setDirection("RIGHT");
+
+      if (key === " ") {
+        if (!isRunning) {
+          initGame();
+        } else {
+          isPaused = !isPaused;
+          statusBar.innerHTML = isPaused
+            ? `<span class="badge badge-shield">遊戲暫停中（按空白鍵繼續）</span>`
+            : "";
+        }
+      }
+    });
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const canvasBox = document.getElementById("canvasBox");
+
+    canvasBox.addEventListener("touchstart", e => {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    canvasBox.addEventListener("touchmove", e => {
+      if (isRunning) e.preventDefault();
+    }, { passive: false });
+
+    canvasBox.addEventListener("touchend", e => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        setDirection(dx > 0 ? "RIGHT" : "LEFT");
+      } else {
+        setDirection(dy > 0 ? "DOWN" : "UP");
+      }
+    });
+
+    document.querySelectorAll(".d-btn").forEach(btn => {
+      btn.addEventListener("click", () => setDirection(btn.dataset.dir));
+    });
+
+    startBtn.addEventListener("click", initGame);
+
+    spawnFood();
+    render(performance.now());
+  </script>
+</body>
+</html>
